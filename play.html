@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="icon.png">
+<title>Highway Rush</title>
+<meta name="claude:search" content="A 3D street racing game with four maps: an island city, a desert canyon, a snowy mountain and a neon mega city, each with a moving day and night. Pick one of five cars, earn coins and upgrade engine, turbo, tyres and nitro, and choose light or heavy traffic. Race bots, a friend in split screen, or friends online with a room code. Plays sideways on phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--sign:#0b6b45;--ink:#f4f7f5;--night:#07161b;--red:#ff3b2f;--plate:#f6f6f1;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font:500 17px/1.35 "Saira Condensed","Arial Narrow",Arial,sans-serif;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;container:app/size;overflow:hidden}
+/* phone held upright: the whole game is turned to landscape */
+.rot #app{width:var(--vh);height:var(--vw);transform-origin:0 0;transform:translateX(var(--vw)) rotate(90deg);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+.big{font-weight:800;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gl" aria-label="3D race"></canvas>
+<style>
+#menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;padding:calc(18px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl));display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+#menu h1{margin:0;font-size:clamp(44px,11cqmin,84px);font-weight:800;line-height:.9;text-shadow:0 2px 18px #000a}
+#top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.panel{width:100%;max-width:430px;background:var(--sign);border-radius:14px;padding:6px;box-shadow:0 12px 40px #0009}
+.in{border:2.5px solid #fff;border-radius:10px;padding:12px 14px;display:grid;gap:10px}
+.go{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:6px 8px;background:none;border:0;border-radius:8px;text-align:left;font-size:25px;font-weight:700;line-height:1.05}
+.go:hover{background:#ffffff22}.go small{display:block;font-size:15px;font-weight:500;opacity:.9}.go svg{width:34px;height:34px;flex:none}
+.go+.go{border-top:1.5px solid #ffffff55}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.coin{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:7px;background:var(--plate);color:#111;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+#mo{width:91px;height:70px;flex:none}#mn{font-size:28px}
+.up{display:grid;grid-template-columns:96px 1fr 104px;gap:10px;align-items:center;font-size:19px;font-weight:700}.pip{display:flex;gap:4px}.pip i{flex:1;height:14px;border-radius:4px;background:#0006}.pip i.on{background:#fff}.up .btn{min-height:44px;padding:0 6px;font-size:18px}
+.btn.sm{min-height:46px;padding:0 13px;font-size:18px}.btn.ar{width:52px;padding:0;display:grid;place-items:center;flex:none}.btn.ar svg{width:24px;height:24px}#cn{font-size:38px}#gt{font-size:16px}#stats{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center}#stats i{display:block;height:10px;border-radius:5px;background:linear-gradient(#fff,#fff) 0/var(--w) 100% no-repeat #0006}
+#cols{display:flex;gap:4px;justify-content:center}#cols button{width:44px;height:44px;padding:0;border-radius:50%;border:7px solid var(--sign);background:var(--c);box-shadow:0 0 0 1.5px #ffffff66}#cols button[aria-pressed=true]{box-shadow:0 0 0 3.5px #fff}
+input{height:46px;border-radius:8px;border:0;background:var(--plate);color:#111;padding:0 12px;font-size:19px;font-weight:700;user-select:text;-webkit-user-select:text}
+#nm{flex:1 1 120px;width:120px}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:8px;background:var(--plate);color:#111;font-weight:800;font-size:21px}.btn:disabled{opacity:.5}.btn.red{background:var(--red);color:#fff}.btn.line{background:none;color:#fff;border:2px solid #fff}
+#msg{margin:0;min-height:1.3em}
+#code{font-size:58px;letter-spacing:.08em;background:var(--plate);color:#111;border-radius:8px;border:2px solid #111;padding:0 16px 2px}
+#who{list-style:none;margin:0;padding:0;font-size:21px;font-weight:700}#who li{display:flex;gap:10px;align-items:center;min-height:32px}#who i{width:18px;height:18px;border-radius:50%;background:var(--c)}
+.ic{width:46px;height:46px;border:0;border-radius:10px;background:#07161bb0;display:grid;place-items:center;padding:0}.ic svg{width:24px;height:24px}
+@container app (orientation:landscape){#menu{align-items:flex-start}#top{width:100%}}
+@container app (orientation:landscape) and (max-height:480px){#menu h1{font-size:36px}#menu{gap:6px;padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}.go{min-height:46px;font-size:21px}.in{padding:8px 12px;gap:6px}}
+</style>
+<main id="menu">
+ <div id="top"><div><h1>Highway Rush</h1><div class="coin" id="coins"></div></div></div>
+ <section class="panel" id="p-main"><div class="in">
+  <div>
+   <button class="go" id="b-solo"><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5"><path d="M17 32V5M6 15 17 4l11 11"/></svg><span>Solo race<small>3 laps against 5 bots</small></span></button>
+   <button class="go" id="b-split"><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5"><path d="M17 32V20L7 10M17 20l10-10M5 18V7h11M29 18V7H18"/></svg><span>2 players, one screen<small>Split screen with a friend beside you</small></span></button>
+   <button class="go" id="b-online"><svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="5"><path d="M9 32V18q0-6 6-6h14M20 3l10 9-10 9"/></svg><span>Online multiplayer<small>Up to 6 friends with a room code</small></span></button>
+  </div>
+  <div class="row"><input id="nm" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off"><button class="btn sm" id="b-gar">Garage</button><button class="btn sm" id="b-ctl">Controls</button></div>
+ </div></section>
+ <section class="panel" id="p-gar" hidden><div class="in">
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn line ar" id="c-prev" aria-label="Previous car"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M16 3 7 12l9 9"/></svg></button><div style="text-align:center"><div id="gt"></div><div class="big" id="cn" aria-live="polite"></div></div><button class="btn line ar" id="c-next" aria-label="Next car"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="m8 3 9 9-9 9"/></svg></button></div>
+  <div id="stats"></div>
+  <div id="cols" role="group" aria-label="Car colour"></div>
+  <div class="row"><button class="btn red" id="b-gok" style="flex:1">Done</button><button class="btn" id="b-up">Upgrade</button><button class="btn line" id="b-gback" hidden>Back</button></div>
+ </div></section>
+ <section class="panel" id="p-up" hidden><div class="in">
+  <div class="row" style="justify-content:space-between"><div class="big" id="un" style="font-size:28px"></div><div class="coin" id="uc" style="margin:0" role="status"></div></div>
+  <div id="ups" style="display:grid;gap:7px"></div>
+  <button class="btn line" id="b-uback">Back</button>
+ </div></section>
+ <section class="panel" id="p-set" hidden><div class="in">
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn line ar" id="m-prev" aria-label="Previous map"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M16 3 7 12l9 9"/></svg></button><div style="flex:1;display:flex;align-items:center;gap:10px"><canvas id="mo" width="208" height="160" aria-hidden="true"></canvas><div><div class="big" id="mn" aria-live="polite"></div><div id="ma" style="font-size:16px;line-height:1.2;margin-top:4px;min-height:38px"></div></div></div><button class="btn line ar" id="m-next" aria-label="Next map"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="m8 3 9 9-9 9"/></svg></button></div>
+  <div id="sopt" style="display:grid;gap:7px"></div>
+  <div class="row"><button class="btn red" id="b-sgo" style="flex:1">Start race</button><button class="btn line" id="b-sback">Back</button></div>
+ </div></section>
+ <section class="panel" id="p-join" hidden><div class="in">
+  <div class="big" style="font-size:30px">Online race</div>
+  <button class="btn" id="b-make">Create a room</button>
+  <form class="row" id="f-join"><input id="cd" inputmode="numeric" maxlength="4" placeholder="4 digit code" aria-label="Room code" autocomplete="off" style="flex:1"><button class="btn">Join</button></form>
+  <p id="msg" role="status"></p>
+  <button class="btn line" data-back>Back</button>
+ </div></section>
+ <section class="panel" id="p-room" hidden><div class="in">
+  <div class="row" style="justify-content:space-between"><span style="font-size:21px;font-weight:700">Room code<br>Send it to friends</span><span class="big" id="code">0000</span></div>
+  <ul id="who"></ul>
+  <p id="rmsg" role="status" style="margin:0"></p><p id="rset" style="margin:0;font-weight:700"></p>
+  <div class="row"><button class="btn red" id="b-start" style="flex:1">Start race</button><button class="btn" id="b-rset">Map</button><button class="btn line" data-back>Leave</button></div>
+ </div></section>
+</main>
+<style>
+#race{position:fixed;inset:0;display:flex;pointer-events:none}
+@container app (orientation:portrait){#race{flex-direction:column}}
+.hud{position:relative;flex:1;overflow:hidden;text-shadow:0 1px 8px #000c}
+.hud+.hud{border-left:3px solid #000}
+@container app (orientation:portrait){.hud+.hud{border-left:0;border-top:3px solid #000}}
+.pos{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));font-size:21px;font-weight:700}
+.pos b{font-size:58px;font-weight:800;line-height:.9}.pos span{display:block}
+.spd{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);text-align:center;width:128px}
+.spd div{background:var(--plate);color:#111;border:2px solid #111;border-radius:7px;font-weight:800;font-size:40px;line-height:44px;text-shadow:none;font-variant-numeric:tabular-nums}.spd small{font-size:15px;font-weight:700;margin-left:4px}
+.nos{height:11px;margin-top:6px;border-radius:6px;background:#000a;overflow:hidden}.nos i{display:block;height:100%;width:100%;background:var(--red);transform-origin:left}
+.pop{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:30px;font-weight:800;opacity:0;transition:opacity .25s}
+.pads{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 calc(12px + var(--sr)) calc(18px + var(--sb)) calc(12px + var(--sl))}
+.pads>div{display:flex;gap:10px}.pad{pointer-events:auto;width:72px;height:84px;border:2px solid #ffffff70;border-radius:16px;background:#07161b73;color:#fff;font-weight:800;font-size:17px;padding:0;touch-action:none;display:grid;place-items:center}
+.pads{--k:1}.sz-s .pads{--k:.85}.sz-l .pads{--k:1.22}.pad{width:calc(72px*var(--k));height:calc(84px*var(--k))}.two .pad{width:calc(58px*var(--k));height:calc(66px*var(--k))}.two.sz-l .pads{--k:1.1}
+.swap .pads{flex-direction:row-reverse}.swap .ped{flex-direction:row-reverse}.pad.g{border-color:#fff}#race:not(.man) .pad.g,#race:not(.whl) .wheel,.whl .st .pad{display:none}
+.wheel{pointer-events:auto;touch-action:none;width:calc(148px*var(--k));height:calc(148px*var(--k));flex:none}.two .wheel{width:calc(112px*var(--k));height:calc(112px*var(--k))}.wheel svg{display:block;width:100%;height:100%;pointer-events:none}
+.pad.on{background:#ffffff59}.pad.n{border-color:var(--red);background:#ff3b2f66}.pad svg{width:34px;height:34px;pointer-events:none}
+@container app (orientation:portrait){.solo .spd{bottom:calc(122px + var(--sb))}}
+@container app (max-width:480px){.two .spd{width:96px}.two .spd div{font-size:30px;line-height:34px}.two .spd small{display:none}}
+@container app (orientation:landscape) and (max-width:1000px){.two .spd{bottom:96px;width:96px}.two .spd div{font-size:30px;line-height:34px}.two .spd small{display:none}}
+@container app (orientation:landscape) and (max-height:480px){.solo .spd{bottom:8px;width:104px}.solo .spd div{font-size:28px;line-height:31px}.solo .nos{height:8px;margin-top:4px}}
+@media(hover:hover) and (pointer:fine){.pads{display:none}.solo .spd{bottom:24px}}
+#cnt{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:min(38cqmin,240px);font-weight:800;text-shadow:0 4px 40px #000}
+#keys{position:fixed;left:0;right:0;bottom:22%;text-align:center;font-size:22px;font-weight:700;pointer-events:none;text-shadow:0 1px 8px #000}
+@media(hover:none){#keys{display:none}}
+#tools{position:fixed;right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;gap:8px;align-items:flex-start}#map{width:92px;height:92px;pointer-events:none}
+#ctl{position:fixed;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;touch-action:pan-y;background:#07161b99;z-index:2}#ctl .panel{max-width:560px}#kh{margin:0}#kh:empty{display:none}
+.opt{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center;font-size:19px;font-weight:700}.seg{display:flex;border:2px solid #fff;border-radius:8px;overflow:hidden}.seg button{flex:1;min-height:44px;padding:0 4px;background:none;border:0;font-weight:700;font-size:18px}.seg button+button{border-left:1.5px solid #ffffff80}.seg button[aria-pressed=true]{background:var(--plate);color:#111}
+@container app (orientation:landscape) and (max-height:480px){#ctl .in{gap:7px}#ctl .btn{min-height:44px}}
+#end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto}
+#end ol{list-style:none;margin:0;padding:0;font-size:22px;font-weight:700}#end li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:3px 8px;border-radius:6px;font-variant-numeric:tabular-nums}#end li.me{background:var(--plate);color:#111}
+</style>
+<div id="race" hidden></div>
+<div id="tools" hidden><canvas id="map" width="184" height="184" aria-hidden="true"></canvas>
+<button class="ic" id="b-ctl2" aria-label="Controls"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
+<button class="ic" id="b-snd" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M3 9v6h4l6 5V4L7 9z" fill="#fff"/><path id="wv" d="M16.500 8q3 4 0 8M19 5q5 7 0 14"/></svg></button>
+<button class="ic" id="b-quit" aria-label="Quit race"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="cnt" aria-live="assertive"></div><div id="keys" hidden></div>
+<div id="ctl" hidden role="dialog" aria-label="Controls"><div class="panel"><div class="in"><div class="row" style="justify-content:space-between"><div class="big" style="font-size:30px">Controls</div><button class="btn red" id="b-cok">Done</button></div><div id="opts" style="display:grid;gap:7px"></div><p id="kh"></p></div></div></div>
+<div id="end" hidden><div class="panel"><div class="in"><div class="big" id="et" style="font-size:36px"></div><ol id="el"></ol><p id="em" style="margin:0" role="status"></p><div class="row"><button class="btn red" id="b-again" style="flex:1">Race again</button><button class="btn line" id="b-menu">Menu</button></div></div></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="online.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
